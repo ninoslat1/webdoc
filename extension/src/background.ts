@@ -1,3 +1,10 @@
+import type { Mode } from "./types/metadata";
+
+async function getMode(): Promise<Mode> {
+  const { mode } = await chrome.storage.local.get("mode");
+  return mode === "text" ? "text" : "image";
+}
+
 async function screenshot(windowId: number) {
   const png = await chrome.tabs.captureVisibleTab(windowId, {format: "png"})
   const bitmap = await createImageBitmap(await ((await fetch(png)).blob()))
@@ -11,15 +18,21 @@ async function screenshot(windowId: number) {
   })
 }
 
+chrome.action.onClicked.addListener(async () => {
+  const mode: Mode = (await getMode()) === "image" ? "text" : "image";
+  await chrome.storage.local.set({ mode });
+  await chrome.action.setBadgeText({ text: mode === "image" ? "IMG" : "TXT" });
+});
+
 chrome.runtime.onMessage.addListener((step, sender) => {
   (async () => {
-    const image = await screenshot(sender.tab!.windowId!)
-    await fetch("http://localhost:3000/api/steps", {
+    const mode = await getMode();
+    const image = mode === "image" ? await screenshot(sender.tab!.windowId!) : undefined;
+    const res = await fetch("http://localhost:3000/api/steps", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({...step, image}),
     })
-      .then(async (res) => console.log("server:", res.status, await res.text()))
-      .catch((err) => console.error("fetch failed:", err));
-  });
+    console.log("server: ", res.status, await res.text());
+  })().catch((err) => console.error("step failed: ", err))
 })

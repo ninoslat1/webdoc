@@ -24,6 +24,14 @@ function Home() {
             <li key={i}>
               Click “{step.text}”<br />
               <small>{step.url}</small>
+              {step.image && (
+                <div style={{ position: "relative" }}>
+                  <img src={step.image} alt={step.text} style={{ width: "100%", display: "block" }} />
+                  <span style={{ position: "absolute", left: `${step.x * 100}%`, top: `${step.y * 100}%`,
+                    width: 32, height: 32, border: "3px solid red", borderRadius: "50%",
+                    transform: "translate(-50%, -50%)" }} />
+                </div>
+              )}
             </li>
           ))}
         </ol>
