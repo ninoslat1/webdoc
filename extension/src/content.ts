@@ -1,5 +1,5 @@
 document.addEventListener("click", (event) => {
-  if (location.host === "localhost:3000") return; // don't record our own app
+  if (location.host === "localhost:3000") return;
   const target = event.target as HTMLElement;
   const el = target.closest<HTMLInputElement>("button, a, input, select, textarea, [role=button]") ?? target;
   const isField =
@@ -8,8 +8,18 @@ document.addEventListener("click", (event) => {
   el instanceof HTMLSelectElement;
   const label = el.getAttribute("aria-label") || (isField ? el.getAttribute("placeholder") || el.name : el.innerText);
   const text = (label || el.tagName.toLowerCase()).trim().slice(0, 80);
-
-  console.log("clicked:", text);
-
   chrome.runtime.sendMessage({ text, url: location.origin + location.pathname });
+}, true);
+
+document.addEventListener("pointerdown", (event) => {
+  if (location.host === "localhost:3000") return;
+  const target = event.target as HTMLElement;
+  const el = target.closest<HTMLInputElement>("button, a, input, select, textarea, [role=button]") ?? target;
+  const isField =
+  el instanceof HTMLInputElement ||
+  el instanceof HTMLTextAreaElement ||
+  el instanceof HTMLSelectElement;
+  const label = el.getAttribute("aria-label") || (isField ? el.getAttribute("placeholder") || el.name : el.innerText);
+  const text = (label || el.tagName.toLowerCase()).trim().slice(0, 80);
+  chrome.runtime.sendMessage({ text, url: location.origin + location.pathname, x: event.clientX / innerWidth, y: event.clientY / innerHeight });
 }, true);
