@@ -1,0 +1,1 @@
+export type Step = { text: string; url: string };
