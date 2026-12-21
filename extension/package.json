@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "typecheck": "bun check",
-    "compile": "bun build ./src/background.ts ./src/content.ts --outdir ./dist"
+    "compile": "bun build ./src/background.ts ./src/content.ts ./src/popup.ts --outdir ./dist"
   },
   "devDependencies": {
     "@types/bun": "latest",
