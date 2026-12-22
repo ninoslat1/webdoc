@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 
 export const Route = createFileRoute("/login")({ component: Login });
 
@@ -7,7 +7,7 @@ function Login() {
   const navigate = useNavigate();
   const [error, setError] = useState("");
 
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const res = await fetch("/api/user/login", {
