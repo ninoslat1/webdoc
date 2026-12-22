@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash } from "crypto";
 import { and, eq, gt } from "drizzle-orm";
 import { db } from "./db";
 import { sessions, users } from "./schema";

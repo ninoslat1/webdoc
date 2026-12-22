@@ -1,6 +1,6 @@
 import { EditableText, type EditableTextHandle } from "#/components/EditableText";
 import type { Step } from "#/types/step";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { FileText, ImageIcon, MousePointer2, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -10,13 +10,16 @@ export const Route = createFileRoute("/docs/$uid")({
 
 function RouteComponent() {
   const [steps, setSteps] = useState<Step[]>([]);
+  const navigate = useNavigate();
   const [title, setTitle] = useState("My guide");
   const editRefs = useRef<(EditableTextHandle | null)[]>([]);
 
   useEffect(() => {
     const load = () =>
-      fetch("/api/steps")
-        .then((r) => r.json())
+      fetch("/api/steps").then((r) => {
+        if (r.status === 401) { navigate({ to: "/login" }); return []; }
+        return r.json();
+        })
         .then(setSteps)
         .catch(() => {});
     load();

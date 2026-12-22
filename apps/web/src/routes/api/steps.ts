@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
-import { unlink, writeFile } from "node:fs/promises";
+import { unlink, writeFile } from "fs/promises";
 import { db, DATA_DIR } from "#/server/db";
 import { getUser } from "#/server/auth";
 import { guides, steps } from "#/server/schema";
@@ -14,7 +14,6 @@ async function saveImage(stepId: string, dataUrl: string) {
   return file;
 }
 
-// the user's most recent draft, created on first use
 async function currentDraft(ownerId: string) {
   const [draft] = await db.select().from(guides)
     .where(and(eq(guides.ownerId, ownerId), eq(guides.status, "draft")))
@@ -24,7 +23,6 @@ async function currentDraft(ownerId: string) {
   return created!;
 }
 
-// a step only counts if it belongs to one of the user's guides
 async function ownStep(id: string, ownerId: string) {
   const [row] = await db.select({ id: steps.id, guideId: steps.guideId, imagePath: steps.imagePath })
     .from(steps).innerJoin(guides, eq(guides.id, steps.guideId))
