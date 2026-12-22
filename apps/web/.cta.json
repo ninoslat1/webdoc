@@ -14,12 +14,5 @@
   "intent": true,
   "version": 1,
   "framework": "react",
-  "chosenAddOns": [
-    "compiler",
-    "form",
-    "paraglide",
-    "shadcn",
-    "table",
-    "tanstack-query"
-  ]
+  "chosenAddOns": ["compiler", "form", "paraglide", "shadcn", "table", "tanstack-query"]
 }

@@ -6,10 +6,11 @@
     "#/*": "./src/*"
   },
   "scripts": {
+    "predev": "bun run src/server/db.ts",
     "dev": "vite dev --port 3000",
     "generate-routes": "vite build",
     "build": "vite build",
-    "check-types": "tsc --noEmit",
+    "check-types": "tsc --noEmit && bun oxfmt",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -28,7 +29,9 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cn": "^0.5.2",
-    "lucide-react": "^0.577.0",
+    "drizzle-orm": "^0.45.4",
+    "lucide-react": "^1.94.0",
+    "oxfmt": "^0.84.0",
     "radix-ui": "^1.9.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -47,6 +50,7 @@
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.1",
     "babel-plugin-react-compiler": "^1.0.0",
+    "drizzle-kit": "^0.31.11",
     "typescript": "^6.0.2",
     "vite": "^8.0.0"
   },
