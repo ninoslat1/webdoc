@@ -1,1 +1,1 @@
-export type Mode = "image" | 'text'
+export type Mode = "image" | "text";

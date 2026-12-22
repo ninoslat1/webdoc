@@ -10,7 +10,12 @@ export const Route = createFileRoute("/api/user/")({
         const me = await getUser(request);
         if (me?.role !== "admin") return new Response("Forbidden", { status: 403 });
         const list = await db
-          .select({ id: users.id, username: users.username, role: users.role, createdAt: users.createdAt })
+          .select({
+            id: users.id,
+            username: users.username,
+            role: users.role,
+            createdAt: users.createdAt,
+          })
           .from(users);
         return Response.json(list);
       },

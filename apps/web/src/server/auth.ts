@@ -4,8 +4,10 @@ import { db } from "./db";
 import { sessions, users } from "./schema";
 
 export async function getUser(request: Request) {
-  const token = request.headers.get("cookie")
-    ?.split(";").map((c) => c.trim().split("="))
+  const token = request.headers
+    .get("cookie")
+    ?.split(";")
+    .map((c) => c.trim().split("="))
     .find(([name]) => name === "session")?.[1];
   if (!token) return null;
 

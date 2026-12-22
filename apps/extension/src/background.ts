@@ -1,37 +1,36 @@
 import type { Mode } from "./types/metadata";
 
-
 async function getMode(): Promise<Mode> {
   const { mode } = await chrome.storage.local.get("mode");
-  return mode === "text" ? "text" : "image"
+  return mode === "text" ? "text" : "image";
 }
 
 async function screenshot(windowId: number) {
-  const png = await chrome.tabs.captureVisibleTab(windowId, {format: "png"})
-  const bitmap = await createImageBitmap(await ((await fetch(png)).blob()))
-  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0)
-  const webp = await canvas.convertToBlob({type: "image/webp", quality: 0.9})
+  const png = await chrome.tabs.captureVisibleTab(windowId, { format: "png" });
+  const bitmap = await createImageBitmap(await (await fetch(png)).blob());
+  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
+  const webp = await canvas.convertToBlob({ type: "image/webp", quality: 0.9 });
   return new Promise<string>((resolve) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as string)
-    reader.readAsDataURL(webp)
-  })
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.readAsDataURL(webp);
+  });
 }
 
 chrome.runtime.onInstalled.addListener(async () => {
-  const currentMode = await getMode()
-  await chrome.contextMenus.removeAll()
+  const currentMode = await getMode();
+  await chrome.contextMenus.removeAll();
   for (const mode of ["image", "text"]) {
     chrome.contextMenus.create({
       id: currentMode,
       title: currentMode === "image" ? "Image" : "Text",
       type: "radio",
       checked: mode === currentMode,
-      contexts: ["action"]
-    })
+      contexts: ["action"],
+    });
   }
-})
+});
 
 chrome.contextMenus.onClicked.addListener((info) => {
   chrome.storage.local.set({ mode: info.menuItemId });
@@ -61,8 +60,8 @@ chrome.runtime.onMessage.addListener((step, sender) => {
     const res = await fetch("http://localhost:3000/api/steps", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({...step, image}),
-    })
+      body: JSON.stringify({ ...step, image }),
+    });
     console.log("server: ", res.status, await res.text());
-  })().catch((err) => console.error("step failed: ", err))
-})
+  })().catch((err) => console.error("step failed: ", err));
+});

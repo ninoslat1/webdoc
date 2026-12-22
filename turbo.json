@@ -1,6 +1,10 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "tasks": {
+    "//#format": {},
+    "//#format:fix": {
+      "cache": false
+    },
     "build": {
       "outputs": ["dist/**"]
     },

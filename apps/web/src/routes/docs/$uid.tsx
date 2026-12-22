@@ -16,9 +16,13 @@ function RouteComponent() {
 
   useEffect(() => {
     const load = () =>
-      fetch("/api/steps").then((r) => {
-        if (r.status === 401) { navigate({ to: "/login" }); return []; }
-        return r.json();
+      fetch("/api/steps")
+        .then((r) => {
+          if (r.status === 401) {
+            navigate({ to: "/login" });
+            return [];
+          }
+          return r.json();
         })
         .then(setSteps)
         .catch(() => {});

@@ -5,7 +5,10 @@ const scope = document.querySelector<HTMLSelectElement>("#scope")!;
 async function save() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   await chrome.storage.local.set({
-    recording: recording.checked, mode: mode.value, scope: scope.value, tabId: tab?.id,
+    recording: recording.checked,
+    mode: mode.value,
+    scope: scope.value,
+    tabId: tab?.id,
   });
   await chrome.action.setBadgeText({ text: recording.checked ? "REC" : "" });
 }

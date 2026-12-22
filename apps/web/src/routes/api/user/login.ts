@@ -29,11 +29,14 @@ export const Route = createFileRoute("/api/user/login")({
           expiresAt: new Date(Date.now() + MONTH * 1000),
         });
 
-        return Response.json({ ok: true }, {
-          headers: {
-            "Set-Cookie": `session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${MONTH}`,
+        return Response.json(
+          { ok: true },
+          {
+            headers: {
+              "Set-Cookie": `session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${MONTH}`,
+            },
           },
-        });
+        );
       },
     },
   },

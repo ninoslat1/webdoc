@@ -10,23 +10,32 @@ const WEBP_PREFIX = "data:image/webp;base64,";
 async function saveImage(stepId: string, dataUrl: string) {
   if (!dataUrl.startsWith(WEBP_PREFIX)) throw new Error("Image must be a WebP data URL");
   const file = `${stepId}.webp`;
-  await writeFile(`${DATA_DIR}/images/${file}`, Buffer.from(dataUrl.slice(WEBP_PREFIX.length), "base64"));
+  await writeFile(
+    `${DATA_DIR}/images/${file}`,
+    Buffer.from(dataUrl.slice(WEBP_PREFIX.length), "base64"),
+  );
   return file;
 }
 
 async function currentDraft(ownerId: string) {
-  const [draft] = await db.select().from(guides)
+  const [draft] = await db
+    .select()
+    .from(guides)
     .where(and(eq(guides.ownerId, ownerId), eq(guides.status, "draft")))
-    .orderBy(desc(guides.updatedAt)).limit(1);
+    .orderBy(desc(guides.updatedAt))
+    .limit(1);
   if (draft) return draft;
   const [created] = await db.insert(guides).values({ ownerId, title: "My guide" }).returning();
   return created!;
 }
 
 async function ownStep(id: string, ownerId: string) {
-  const [row] = await db.select({ id: steps.id, guideId: steps.guideId, imagePath: steps.imagePath })
-    .from(steps).innerJoin(guides, eq(guides.id, steps.guideId))
-    .where(and(eq(steps.id, id), eq(guides.ownerId, ownerId))).limit(1);
+  const [row] = await db
+    .select({ id: steps.id, guideId: steps.guideId, imagePath: steps.imagePath })
+    .from(steps)
+    .innerJoin(guides, eq(guides.id, steps.guideId))
+    .where(and(eq(steps.id, id), eq(guides.ownerId, ownerId)))
+    .limit(1);
   return row;
 }
 
@@ -37,12 +46,17 @@ export const Route = createFileRoute("/api/steps")({
         const me = await getUser(request);
         if (!me) return new Response("Unauthorized", { status: 401 });
         const draft = await currentDraft(me.id);
-        const rows = await db.select().from(steps)
-          .where(eq(steps.guideId, draft.id)).orderBy(asc(steps.position));
-        return Response.json(rows.map(({ imagePath, ...step }) => ({
-          ...step,
-          image: imagePath ? `/api/images/${imagePath}` : undefined,
-        })));
+        const rows = await db
+          .select()
+          .from(steps)
+          .where(eq(steps.guideId, draft.id))
+          .orderBy(asc(steps.position));
+        return Response.json(
+          rows.map(({ imagePath, ...step }) => ({
+            ...step,
+            image: imagePath ? `/api/images/${imagePath}` : undefined,
+          })),
+        );
       },
 
       POST: async ({ request }) => {
@@ -54,12 +68,16 @@ export const Route = createFileRoute("/api/steps")({
         }
 
         const draft = await currentDraft(me.id);
-        const [{ last }] = await db.select({ last: sql<number>`coalesce(max(${steps.position}), 0)` })
-          .from(steps).where(eq(steps.guideId, draft.id));
+        const [{ last }] = await db
+          .select({ last: sql<number>`coalesce(max(${steps.position}), 0)` })
+          .from(steps)
+          .where(eq(steps.guideId, draft.id));
 
         const id = crypto.randomUUID();
         const imagePath = typeof image === "string" ? await saveImage(id, image) : null;
-        await db.insert(steps).values({ id, guideId: draft.id, position: last! + 1, text, url, x, y, imagePath });
+        await db
+          .insert(steps)
+          .values({ id, guideId: draft.id, position: last! + 1, text, url, x, y, imagePath });
         await db.update(guides).set({ updatedAt: new Date() }).where(eq(guides.id, draft.id));
         return Response.json({ ok: true, id }, { status: 201 });
       },
@@ -73,7 +91,8 @@ export const Route = createFileRoute("/api/steps")({
         const changes: Partial<typeof steps.$inferInsert> = {};
         if (typeof text === "string") changes.text = text;
         if (typeof image === "string") changes.imagePath = await saveImage(id, image);
-        if (Object.keys(changes).length) await db.update(steps).set(changes).where(eq(steps.id, id));
+        if (Object.keys(changes).length)
+          await db.update(steps).set(changes).where(eq(steps.id, id));
         return Response.json({ ok: true });
       },
 

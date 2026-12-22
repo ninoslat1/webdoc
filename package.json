@@ -1,19 +1,25 @@
 {
   "name": "webdoc",
   "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "format": "oxfmt",
+    "format:fix": "oxfmt .",
+    "dev": "turbo run dev",
+    "build": "turbo run build"
+  },
+  "devDependencies": {
+    "oxfmt": "^0.84.0",
+    "turbo": "^2.11.17",
+    "typescript": "^7.1.2"
+  },
   "devEngines": {
     "packageManager": {
       "name": "bun",
       "version": "1.4.0"
     }
-  },
-  "workspaces": ["apps/*", "packages/*"],
-  "scripts": {
-    "dev": "turbo run dev",
-    "build": "turbo run build"
-  },
-  "devDependencies": {
-    "turbo": "^2.11.17",
-    "typescript": "^7.1.2"
   }
 }

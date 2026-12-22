@@ -24,9 +24,19 @@ function Login() {
       <h1>Sign in</h1>
       <form onSubmit={submit} style={{ display: "grid", gap: 8 }}>
         <input name="username" placeholder="Username" autoComplete="username" required />
-        <input name="password" type="password" placeholder="Password" autoComplete="current-password" required />
+        <input
+          name="password"
+          type="password"
+          placeholder="Password"
+          autoComplete="current-password"
+          required
+        />
         <button type="submit">Sign in</button>
-        {error && <p role="alert" style={{ color: "red" }}>{error}</p>}
+        {error && (
+          <p role="alert" style={{ color: "red" }}>
+            {error}
+          </p>
+        )}
       </form>
     </main>
   );

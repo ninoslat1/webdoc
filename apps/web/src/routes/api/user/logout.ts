@@ -8,16 +8,21 @@ export const Route = createFileRoute("/api/user/logout")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const token = request.headers.get("cookie")
-          ?.split(";").map((c) => c.trim().split("="))
+        const token = request.headers
+          .get("cookie")
+          ?.split(";")
+          .map((c) => c.trim().split("="))
           .find(([name]) => name === "session")?.[1];
         if (token) {
           const tokenHash = createHash("sha256").update(token).digest("hex");
           await db.delete(sessions).where(eq(sessions.tokenHash, tokenHash));
         }
-        return Response.json({ ok: true }, {
-          headers: { "Set-Cookie": "session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0" },
-        });
+        return Response.json(
+          { ok: true },
+          {
+            headers: { "Set-Cookie": "session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0" },
+          },
+        );
       },
     },
   },
