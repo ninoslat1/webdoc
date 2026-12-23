@@ -7,11 +7,11 @@
   },
   "scripts": {
     "predev": "bun run src/server/db.ts",
-    "dev": "vite dev --port 3000",
-    "generate-routes": "vite build",
-    "build": "vite build",
+    "dev": "bun --bun vite dev --port 3000",
+    "generate-routes": "bun --bun vite build",
+    "build": "bun --bun vite build",
     "check-types": "tsc --noEmit && bun oxfmt",
-    "preview": "vite preview"
+    "preview": "bun --bun vite preview"
   },
   "dependencies": {
     "@faker-js/faker": "^10.3.0",
