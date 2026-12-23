@@ -1,7 +1,8 @@
 .turbo
 # dependencies (bun install)
 node_modules
-
+data
+.vscode
 # output
 out
 dist
