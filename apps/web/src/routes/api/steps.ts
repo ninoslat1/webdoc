@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
-import { unlink, writeFile } from "fs/promises";
+import { copyFile, unlink, writeFile } from "fs/promises";
 import { db, DATA_DIR } from "#/server/db";
 import { getUser } from "#/server/auth";
 import { guides, steps } from "#/server/schema";
@@ -75,6 +75,11 @@ export const Route = createFileRoute("/api/steps")({
 
         const id = crypto.randomUUID();
         const imagePath = typeof image === "string" ? await saveImage(id, image) : null;
+        if (imagePath && !draft.thumbnailPath) {
+          const thumb = `${draft.id}.webp`; // uuid name, images route accept it
+          await copyFile(`${DATA_DIR}/images/${imagePath}`, `${DATA_DIR}/images/${thumb}`);
+          await db.update(guides).set({ thumbnailPath: thumb }).where(eq(guides.id, draft.id));
+        }
         await db
           .insert(steps)
           .values({ id, guideId: draft.id, position: last! + 1, text, url, x, y, imagePath });

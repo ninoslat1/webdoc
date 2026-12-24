@@ -27,3 +27,10 @@ export async function getUser(request: Request) {
     .limit(1);
   return row ?? null;
 }
+
+export function sessionCookie(request: Request, token: string, maxAge: number) {
+  const https =
+    request.headers.get("x-forwarded-proto") === "https" ||
+    new URL(request.url).protocol === "https:";
+  return `session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${https ? "; Secure" : ""}`;
+}

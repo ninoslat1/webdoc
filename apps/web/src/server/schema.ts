@@ -33,6 +33,7 @@ export const guides = sqliteTable("guides", {
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(now),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().$defaultFn(now),
   publishedAt: integer("published_at", { mode: "timestamp_ms" }),
+  thumbnailPath: text("thumbnail_path"),
 });
 
 export const steps = sqliteTable(

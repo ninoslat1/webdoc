@@ -92,28 +92,14 @@ function Login() {
         id="main-content"
         className="flex min-h-screen flex-col px-6 py-7 sm:px-10 lg:px-12 xl:px-20"
       >
-        <header className="flex items-center justify-between lg:justify-end">
-          <a
-            href="#main-content"
-            className="flex items-center gap-2.5 rounded-md text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring lg:hidden"
-          >
-            <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-              <BookOpenText aria-hidden="true" className="size-5" />
-            </span>
-            <span className="font-semibold tracking-tight">webdocs</span>
-          </a>
-          <p className="text-sm text-muted-foreground">Workspace sign-in</p>
-        </header>
-
         <div className="flex flex-1 items-center justify-center py-12">
           <div className="w-full max-w-sm">
             <div className="mb-8">
               <div className="mb-5 flex size-11 items-center justify-center rounded-xl border border-border bg-card text-primary shadow-sm">
                 <LockKeyhole aria-hidden="true" className="size-5" />
               </div>
-              <p className="text-sm font-medium text-primary">WELCOME BACK</p>
               <h2 className="mt-2 text-balance text-3xl font-semibold tracking-tight text-foreground">
-                Sign in to Webdocs
+                Sign In
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 Use your account username and password to continue.

@@ -3,6 +3,7 @@ import { createHash } from "crypto";
 import { eq } from "drizzle-orm";
 import { db } from "#/server/db";
 import { sessions } from "#/server/schema";
+import { sessionCookie } from "#/server/auth";
 
 export const Route = createFileRoute("/api/user/logout")({
   server: {
@@ -19,9 +20,7 @@ export const Route = createFileRoute("/api/user/logout")({
         }
         return Response.json(
           { ok: true },
-          {
-            headers: { "Set-Cookie": "session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0" },
-          },
+          { headers: { "Set-Cookie": sessionCookie(request, "", 0) } },
         );
       },
     },

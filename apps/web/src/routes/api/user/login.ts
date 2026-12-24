@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createHash, randomBytes } from "crypto";
-import { eq } from "drizzle-orm";
 import { db } from "#/server/db";
 import { sessions, users } from "#/server/schema";
+import { eq } from "drizzle-orm";
+import { getUser, hashToken, newToken, sessionCookie } from "#/server/auth";
 
 const MONTH = 4 * 7 * 24 * 60 * 60;
 
@@ -16,26 +16,20 @@ export const Route = createFileRoute("/api/user/login")({
         }
 
         const [user] = await db.select().from(users).where(eq(users.username, username)).limit(1);
-        // same answer for "no such user" and "wrong password"
         if (!user || !(await Bun.password.verify(password, user.passwordHash))) {
           return Response.json({ error: "Invalid login" }, { status: 401 });
         }
 
-        const token = randomBytes(32).toString("hex");
-        const tokenHash = createHash("sha256").update(token).digest("hex");
+        const token = newToken();
         await db.insert(sessions).values({
-          tokenHash,
+          tokenHash: hashToken(token),
           userId: user.id,
           expiresAt: new Date(Date.now() + MONTH * 1000),
         });
 
         return Response.json(
           { ok: true },
-          {
-            headers: {
-              "Set-Cookie": `session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${MONTH}`,
-            },
-          },
+          { headers: { "Set-Cookie": sessionCookie(request, token, MONTH) } },
         );
       },
     },

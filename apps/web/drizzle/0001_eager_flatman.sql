@@ -1,0 +1,1 @@
+ALTER TABLE `guides` ADD `thumbnail_path` text;
