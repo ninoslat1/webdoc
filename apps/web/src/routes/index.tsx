@@ -12,7 +12,7 @@ import {
 import { Input } from "#/components/ui/input";
 import type { Step } from "#/types/step";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { BookOpenText, FileCheck2, FileCode2, FileText, ImageIcon, LayoutGrid, LibraryBig,  MousePointer, Pencil, Trash2, UsersRound, type LucideIcon, Search, ChevronDown, ArrowRight, FolderOpen, Check, Clock3 } from "lucide-react";
+import { BookOpenText, FileCheck2, FileCode2, FileText, ImageIcon, LayoutGrid, LibraryBig,  MousePointer, Pencil, Trash2, UsersRound, type LucideIcon, Search, ChevronDown, ArrowRight, FolderOpen, Check, Clock3, MoveRightIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Separator } from "#/components/ui/separator";
 import type { LatestDoc } from "#/types/docs";
@@ -67,7 +67,7 @@ function WebdocsDashboard() {
         .toLowerCase()
         .includes(normalizedQuery),
     )
-  }, [query])
+  }, [query, docs])
 
   function navigateTo(target: string, label: string) {
     setActiveNavigation(label)
@@ -187,12 +187,14 @@ function WebdocsDashboard() {
                   return (
                     <div key={document.title}>
                       {index > 0 && <Separator className="my-1" />}
-                      <article className="flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-muted/60 sm:px-3">
+                      <article className="flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-muted/60 sm:px-3 hover:cursor-pointer" onClick={() => navigate({to : `/docs/${document.id}`})}>
                         
                         <div className="min-w-0 flex-1">
                           <h3 className="truncate text-sm font-semibold">{document.title}</h3>
                           <p className="mt-1 truncate text-xs text-muted-foreground">Updated At: {document.updatedAt}</p>
                         </div>
+
+                        <MoveRightIcon/>
                       </article>
                     </div>
                   )

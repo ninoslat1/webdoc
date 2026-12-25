@@ -1,3 +1,4 @@
+import { cn } from "#/lib/utils";
 import {
   useRef,
   useState,
@@ -16,6 +17,8 @@ interface EditableTextProps {
   onSave: (text: string) => void;
   as?: ElementType;
   ref?: Ref<EditableTextHandle>;
+  className?: string;        // goes on the editable tag
+  wrapperClassName?: string; // goes on outer span (optional)
 }
 
 export function EditableText({
@@ -23,9 +26,12 @@ export function EditableText({
   onSave,
   as: Tag = "span",
   ref: forwardedRef,
+  wrapperClassName,
+  className,
 }: EditableTextProps) {
   const contentRef = useRef<HTMLElement>(null);
   const [editing, setEditing] = useState(false);
+  const [version, setVersion] = useState(0);
   const editingRef = useRef(false);
 
   const startEditing = () => {
@@ -59,6 +65,7 @@ export function EditableText({
 
     editingRef.current = false;
     setEditing(false);
+    setVersion((v) => v + 1);
 
     if (contentRef.current) {
       contentRef.current.textContent = value;
@@ -84,18 +91,23 @@ export function EditableText({
   };
 
   return (
-    <Tag
-      ref={contentRef}
-      contentEditable={editing}
-      suppressContentEditableWarning
-      onKeyDown={handleKeyDown}
-      onBlur={() => finish(false)}
-      spellCheck={false}
-      className={`min-w-0 flex-1 rounded-sm outline-none ${
-        editing ? "bg-primary/5 px-2 py-1 ring-2 ring-primary/20" : "cursor-default"
-      }`}
-    >
-      {value}
-    </Tag>
+    <span className={cn("flex w-full items-center gap-1.5", wrapperClassName)}>
+      <Tag
+        key={version}
+        ref={contentRef}
+        contentEditable={editing}
+        suppressContentEditableWarning
+        onKeyDown={handleKeyDown}
+        onBlur={() => finish(false)}
+        spellCheck={false}
+        className={cn(
+          "m-0 min-w-0 flex-1 rounded-sm outline-none",
+          editing ? "bg-primary/5 px-2 py-1 ring-2 ring-primary/20" : "cursor-default",
+          className,
+        )}
+      >
+        {value}
+      </Tag>
+    </span>
   );
 }

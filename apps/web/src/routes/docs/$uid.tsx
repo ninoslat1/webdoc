@@ -1,7 +1,10 @@
+import { BlurEditor } from "#/components/BlurEditor";
 import { EditableText, type EditableTextHandle } from "#/components/EditableText";
+import { Button } from "#/components/ui/button";
+import { saveImage } from "#/lib/api";
 import type { Step } from "#/types/step";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { FileText, ImageIcon, MousePointer2, Pencil, Trash2 } from "lucide-react";
+import { FileText, ImageIcon, MousePointer2, PaintbrushIcon, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 export const Route = createFileRoute("/docs/$uid")({
@@ -13,6 +16,7 @@ function RouteComponent() {
   const navigate = useNavigate();
   const [title, setTitle] = useState("My guide");
   const editRefs = useRef<(EditableTextHandle | null)[]>([]);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
     const load = () =>
@@ -117,8 +121,9 @@ function RouteComponent() {
                         editRefs.current[i] = el;
                       }}
                       value={`${step.text}`}
+                      className="resize-none"
                       onSave={(text) => saveText(i, text.replace(/^Click\s+/i, ""))}
-                      as="h3"
+                      as="textarea"
                     />
 
                     <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
@@ -153,14 +158,33 @@ function RouteComponent() {
                         <span className="max-w-[50%] truncate">{step.url}</span>
                       </div>
 
-                      <div className="relative bg-muted">
-                        <img
-                          alt={`Step ${i + 1}`}
+                      <div className="bg-muted">
+                        <BlurEditor
                           src={step.image}
-                          className="block h-auto w-full"
-                        />
+                          editing={editingId === step.id}
+                          onSave={async (image) => {
+                            await saveImage(step.id, image);
+                            setEditingId(null);
+                          }}
+                          onCancel={() => setEditingId(null)}
+                        >
+                          {editingId !== step.id && (
+                            <span
+                              className="pointer-events-none absolute size-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-red-500"
+                              style={{ left: `${step.x * 100}%`, top: `${step.y * 100}%` }}
+                            />
+                          )}
+                        </BlurEditor>
 
-                        {/* Click Indicator */}
+                        {editingId !== step.id && (
+                          <div className="flex h-9 items-center justify-between border-b p-5 text-xs text-muted-foreground cursor-pointer" onClick={() => setEditingId(step.id)}>
+                            <div className="flex items-center gap-2">
+                              <PaintbrushIcon className="size-3.5" />
+                              Blur
+                            </div>
+                          </div>
+                        )}
+
                         <div
                           className="pointer-events-none absolute flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3px] border-red-500 bg-red-500/15"
                           style={{

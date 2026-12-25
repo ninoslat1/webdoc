@@ -4,18 +4,9 @@ import { copyFile, unlink, writeFile } from "fs/promises";
 import { db, DATA_DIR } from "#/server/db";
 import { getUser } from "#/server/auth";
 import { guides, steps } from "#/server/schema";
+import { saveImage } from "#/server/image";
 
-const WEBP_PREFIX = "data:image/webp;base64,";
 
-async function saveImage(stepId: string, dataUrl: string) {
-  if (!dataUrl.startsWith(WEBP_PREFIX)) throw new Error("Image must be a WebP data URL");
-  const file = `${stepId}.webp`;
-  await writeFile(
-    `${DATA_DIR}/images/${file}`,
-    Buffer.from(dataUrl.slice(WEBP_PREFIX.length), "base64"),
-  );
-  return file;
-}
 
 async function currentDraft(ownerId: string) {
   const [draft] = await db
