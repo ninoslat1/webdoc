@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent } from "react";
 import { Button } from "#/components/ui/button";
 import { cn } from "#/lib/utils";
+import { PaintbrushIcon, SavePenIcon, UndoIcon, X } from "lucide-react";
 
 type Box = { x: number; y: number; w: number; h: number };
 
@@ -10,12 +11,14 @@ export function BlurEditor({
   onSave,
   onCancel,
   children,
+  onEdit
 }: {
   src: string;
   editing: boolean;
   onSave: (image: string) => void;
   onCancel: () => void;
   children?: React.ReactNode;
+  onEdit: () => void;
 }) {
   const img = useRef<HTMLImageElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -59,9 +62,9 @@ export function BlurEditor({
   };
 
   return (
-    <div className="flex flex-col gap-2 overflow-hidden">
+    <div className="flex flex-col">
       <div
-        className={cn("relative select-none touch-none", editing && "cursor-crosshair")}
+        className={cn("relative select-none touch-none overflow-hidden", editing && "cursor-crosshair")}
         onPointerDown={(e) => {
           if (!editing) return;
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -91,16 +94,41 @@ export function BlurEditor({
           ))}
       </div>
 
-      {editing && (
-        <div className="flex items-center justify-between">
-          <Button variant="outline" size="sm" onClick={() => setBoxes((b) => b.slice(0, -1))} disabled={!boxes.length}>
-            Undo
-          </Button>
-          <div className="flex gap-2">
-            <Button variant="ghost" size="sm" onClick={cancel}>Cancel</Button>
-            <Button size="sm" onClick={save} disabled={!boxes.length}>Save blur</Button>
+      {editing ? (
+        <div className="flex items-center gap-2">
+
+          {boxes.length > 0 && (
+            <div className="flex h-9 items-center justify-between p-5 text-xs text-muted-foreground cursor-pointer" onClick={() => setBoxes((b) => b.slice(0, -1))}>
+                <div className="flex items-center gap-2">
+                  <UndoIcon className="size-3.5" />
+                  Blur
+                </div>
+              </div>
+          )}
+
+        <div className="ml-auto flex gap-2">
+          <div className="flex h-9 items-center justify-between p-5 text-xs text-muted-foreground cursor-pointer" onClick={cancel}>
+            <div className="flex items-center gap-2">
+              <X className="size-3.5" />
+              Cancel
+            </div>
+          </div>
+
+          <div className="flex h-9 items-center justify-between p-5 text-xs text-muted-foreground cursor-pointer" onClick={save}>
+            <div className="flex items-center gap-2">
+              <SavePenIcon className="size-3.5" />
+              Save
+            </div>
+          </div>
           </div>
         </div>
+      ) : (
+        <div className="flex h-9 items-center justify-between border-b p-5 text-xs text-muted-foreground cursor-pointer" onClick={onEdit}>
+            <div className="flex items-center gap-2">
+              <PaintbrushIcon className="size-3.5" />
+              Blur
+            </div>
+          </div>
       )}
     </div>
   );

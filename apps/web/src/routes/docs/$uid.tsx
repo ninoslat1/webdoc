@@ -123,7 +123,7 @@ function RouteComponent() {
                       value={`${step.text}`}
                       className="resize-none"
                       onSave={(text) => saveText(i, text.replace(/^Click\s+/i, ""))}
-                      as="textarea"
+                      as="p"
                     />
 
                     <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
@@ -166,6 +166,7 @@ function RouteComponent() {
                             await saveImage(step.id, image);
                             setEditingId(null);
                           }}
+                          onEdit={() => setEditingId(step.id)}
                           onCancel={() => setEditingId(null)}
                         >
                           {editingId !== step.id && (
@@ -176,24 +177,16 @@ function RouteComponent() {
                           )}
                         </BlurEditor>
 
-                        {editingId !== step.id && (
+                        {/* {editingId !== step.id && (
                           <div className="flex h-9 items-center justify-between border-b p-5 text-xs text-muted-foreground cursor-pointer" onClick={() => setEditingId(step.id)}>
                             <div className="flex items-center gap-2">
                               <PaintbrushIcon className="size-3.5" />
                               Blur
                             </div>
                           </div>
-                        )}
+                        )} */}
 
-                        <div
-                          className="pointer-events-none absolute flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3px] border-red-500 bg-red-500/15"
-                          style={{
-                            left: `${step.x * 100}%`,
-                            top: `${step.y * 100}%`,
-                          }}
-                        >
-                          <span className="size-2 rounded-full bg-red-500" />
-                        </div>
+                        
                       </div>
                     </div>
                   )}
@@ -207,7 +200,7 @@ function RouteComponent() {
         {steps.length > 0 && (
           <div className="mt-16 flex items-center justify-center gap-2 border-t pt-8 text-xs text-muted-foreground">
             <FileText className="size-3.5" />
-            End of guide
+            End of docs
           </div>
         )}
       </main>
