@@ -17,7 +17,7 @@ interface EditableTextProps {
   onSave: (text: string) => void;
   as?: ElementType;
   ref?: Ref<EditableTextHandle>;
-  className?: string;        // goes on the editable tag
+  className?: string; // goes on the editable tag
   wrapperClassName?: string; // goes on outer span (optional)
 }
 

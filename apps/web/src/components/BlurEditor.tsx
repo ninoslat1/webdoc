@@ -11,7 +11,7 @@ export function BlurEditor({
   onSave,
   onCancel,
   children,
-  onEdit
+  onEdit,
 }: {
   src: string;
   editing: boolean;
@@ -64,7 +64,10 @@ export function BlurEditor({
   return (
     <div className="flex flex-col">
       <div
-        className={cn("relative select-none touch-none overflow-hidden", editing && "cursor-crosshair")}
+        className={cn(
+          "relative select-none touch-none overflow-hidden",
+          editing && "cursor-crosshair",
+        )}
         onPointerDown={(e) => {
           if (!editing) return;
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -74,7 +77,12 @@ export function BlurEditor({
           const a = start.current;
           if (!editing || !a) return;
           const b = point(e);
-          setDraft({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
+          setDraft({
+            x: Math.min(a.x, b.x),
+            y: Math.min(a.y, b.y),
+            w: Math.abs(a.x - b.x),
+            h: Math.abs(a.y - b.y),
+          });
         }}
         onPointerUp={() => {
           if (draft) setBoxes((prev) => [...prev, draft]);
@@ -89,46 +97,62 @@ export function BlurEditor({
             <div
               key={i}
               className="absolute outline-1 outline-dashed outline-red-500 backdrop-blur-sm"
-              style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }}
+              style={{
+                left: `${b.x * 100}%`,
+                top: `${b.y * 100}%`,
+                width: `${b.w * 100}%`,
+                height: `${b.h * 100}%`,
+              }}
             />
           ))}
       </div>
 
       {editing ? (
         <div className="flex items-center gap-2">
-
           {boxes.length > 0 && (
-            <div className="flex h-9 items-center justify-between p-5 text-xs text-muted-foreground cursor-pointer" onClick={() => setBoxes((b) => b.slice(0, -1))}>
-                <div className="flex items-center gap-2">
-                  <UndoIcon className="size-3.5" />
-                  Blur
-                </div>
+            <div
+              className="flex h-9 items-center justify-between p-5 text-xs text-muted-foreground cursor-pointer"
+              onClick={() => setBoxes((b) => b.slice(0, -1))}
+            >
+              <div className="flex items-center gap-2">
+                <UndoIcon className="size-3.5" />
+                Blur
               </div>
+            </div>
           )}
 
-        <div className="ml-auto flex gap-2">
-          <div className="flex h-9 items-center justify-between p-5 text-xs text-muted-foreground cursor-pointer" onClick={cancel}>
-            <div className="flex items-center gap-2">
-              <X className="size-3.5" />
-              Cancel
+          <div className="ml-auto flex gap-2">
+            <div
+              className="flex h-9 items-center justify-between p-5 text-xs text-muted-foreground cursor-pointer"
+              onClick={cancel}
+            >
+              <div className="flex items-center gap-2">
+                <X className="size-3.5" />
+                Cancel
+              </div>
             </div>
-          </div>
 
-          <div className="flex h-9 items-center justify-between p-5 text-xs text-muted-foreground cursor-pointer" onClick={save}>
-            <div className="flex items-center gap-2">
-              <SavePenIcon className="size-3.5" />
-              Save
+            <div
+              className="flex h-9 items-center justify-between p-5 text-xs text-muted-foreground cursor-pointer"
+              onClick={save}
+            >
+              <div className="flex items-center gap-2">
+                <SavePenIcon className="size-3.5" />
+                Save
+              </div>
             </div>
-          </div>
           </div>
         </div>
       ) : (
-        <div className="flex h-9 items-center justify-between border-b p-5 text-xs text-muted-foreground cursor-pointer" onClick={onEdit}>
-            <div className="flex items-center gap-2">
-              <PaintbrushIcon className="size-3.5" />
-              Blur
-            </div>
+        <div
+          className="flex h-9 items-center justify-between border-b p-5 text-xs text-muted-foreground cursor-pointer"
+          onClick={onEdit}
+        >
+          <div className="flex items-center gap-2">
+            <PaintbrushIcon className="size-3.5" />
+            Blur
           </div>
+        </div>
       )}
     </div>
   );

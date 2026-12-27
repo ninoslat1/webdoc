@@ -8,129 +8,251 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
+} from "@/components/ui/card";
 import { Input } from "#/components/ui/input";
 import type { Step } from "#/types/step";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { BookOpenText, FileCheck2, FileCode2, FileText, ImageIcon, LayoutGrid, LibraryBig,  MousePointer, Pencil, Trash2, UsersRound, type LucideIcon, Search, ChevronDown, ArrowRight, FolderOpen, Check, Clock3, MoveRightIcon } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import {
+  BookOpenText,
+  FileCheck2,
+  FileCode2,
+  FileText,
+  ImageIcon,
+  LayoutGrid,
+  LibraryBig,
+  MousePointer,
+  Pencil,
+  Trash2,
+  UsersRound,
+  type LucideIcon,
+  Search,
+  ChevronDown,
+  ArrowRight,
+  FolderOpen,
+  Check,
+  Clock3,
+  MoveRightIcon,
+  AlertCircle,
+  Trash,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Separator } from "#/components/ui/separator";
 import type { LatestDoc } from "#/types/docs";
 import { Badge } from "#/components/ui/badge";
+import { useQuery } from "@tanstack/react-query";
+import { fetchLatestDocs } from "#/lib/api/docs";
+import { useUser } from "#/lib/api/auth";
 
 export const Route = createFileRoute("/")({ component: WebdocsDashboard });
 
+const EMPTY: LatestDoc[] = [];
 const collections = [
-  { name: 'Getting started', count: '8 docs', icon: BookOpenText },
-  { name: 'Product & design', count: '14 docs', icon: LayoutGrid },
-  { name: 'Engineering', count: '23 docs', icon: FileCode2 },
-  { name: 'Team handbook', count: '6 docs', icon: UsersRound },
-]
+  { name: "Getting started", count: "8 docs", icon: BookOpenText },
+  { name: "Product & design", count: "14 docs", icon: LayoutGrid },
+  { name: "Engineering", count: "23 docs", icon: FileCode2 },
+  { name: "Team handbook", count: "6 docs", icon: UsersRound },
+];
 
 const activity = [
-  { name: 'Maya Chen', action: 'updated Design system foundations', time: '32m', initials: 'MC' },
-  { name: 'Jordan Lee', action: 'added a note to API authentication', time: '2h', initials: 'JL' },
-  { name: 'Riley Park', action: 'created Project kickoff checklist', time: 'Yesterday', initials: 'RP' },
-]
+  { name: "Maya Chen", action: "updated Design system foundations", time: "32m", initials: "MC" },
+  { name: "Jordan Lee", action: "added a note to API authentication", time: "2h", initials: "JL" },
+  {
+    name: "Riley Park",
+    action: "created Project kickoff checklist",
+    time: "Yesterday",
+    initials: "RP",
+  },
+];
 
 const navigation = [
-  { label: 'Home', target: 'overview', icon: LayoutGrid },
-  { label: 'Library', target: 'recent-documents', icon: LibraryBig },
-  { label: 'Search', target: 'search', icon: Search },
-  { label: 'Team', target: 'team-activity', icon: UsersRound },
-]
+  { label: "Home", target: "overview", icon: LayoutGrid },
+  { label: "Library", target: "recent-documents", icon: LibraryBig },
+  { label: "Search", target: "search", icon: Search },
+  { label: "Team", target: "team-activity", icon: UsersRound },
+];
 
 function WebdocsDashboard() {
-  const [query, setQuery] = useState('')
-  const [activeNavigation, setActiveNavigation] = useState('Home')
-  const searchInput = useRef<HTMLInputElement>(null)
-  const [docs, setDocs] = useState<LatestDoc[]>([]);
+  const [query, setQuery] = useState("");
+  const [activeNavigation, setActiveNavigation] = useState("Home");
+  const searchInput = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
+  const { data, error, isPending, refetch, isRefetching } = useQuery({
+    queryKey: ["docs", "latest", 8],
+    queryFn: () => fetchLatestDocs(8),
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+  const docs = data ?? EMPTY;
+
+  const { data: user, error: userError } = useQuery({
+    queryKey: ["user"],
+    queryFn: () => useUser(),
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+
   useEffect(() => {
-    fetch("/api/docs/latest?limit=8")
-      .then((r) => {
-        if (r.status === 401) { navigate({ to: "/login" }); return []; }
-        return r.json();
-      })
-      .then(setDocs)
-      .catch(() => setDocs([]));
-  }, [navigate]);
+    if (error?.message === "unauthorized") navigate({ to: "/login" });
+  }, [error, navigate]);
+
+  function renderDocs() {
+    if (isPending || error?.message === "unauthorized") {
+      return (
+        <div className="flex flex-col gap-3 py-2" aria-busy="true" aria-label="Loading documents">
+          {[0, 1, 2].map((n) => (
+            <div key={n} className="h-12 animate-pulse rounded-xl bg-muted" />
+          ))}
+        </div>
+      );
+    }
+
+    // 2. error
+    if (error) {
+      return (
+        <div role="alert" className="flex flex-col items-center gap-3 px-4 py-10 text-center">
+          <span className="flex size-11 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+            <AlertCircle aria-hidden="true" className="size-5" />
+          </span>
+          <p className="text-sm font-medium">Could not load documents</p>
+          <Button size="sm" variant="outline" onClick={() => refetch()} disabled={isRefetching}>
+            {isRefetching ? "Trying…" : "Try again"}
+          </Button>
+        </div>
+      );
+    }
+
+    // 3. empty. Two kinds
+    if (filteredDocuments.length === 0) {
+      const searching = query.trim().length > 0;
+      return (
+        <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+          <span className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <Search aria-hidden="true" className="size-5" />
+          </span>
+          <p className="text-sm font-medium">
+            {searching ? "No matching documents" : "No documents yet"}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {searching
+              ? "Try a different title or author."
+              : "Create a doc, then record steps with the extension."}
+          </p>
+        </div>
+      );
+    }
+
+    // 4. list
+    return filteredDocuments.map((doc, index) => (
+      <div key={doc.id}>
+        {index > 0 && <Separator className="my-1" />}
+        <div className="min-w-0 flex-1 flex items-center justify-between gap-3">
+          <div>
+            <h3 className="truncate text-sm font-semibold text-slate-900">{doc.title}</h3>
+            <p className="mt-1 truncate text-xs text-muted-foreground">
+              {doc.author} · Updated {new Date(doc.updatedAt).toLocaleString()}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              to="/docs/$uid"
+              params={{ uid: doc.id }}
+              className="gap-3 rounded-xl px-2 py-3 sm:px-3"
+            >
+              <MoveRightIcon aria-hidden="true" className="size-4 shrink-0 text-slate-900" />
+            </Link>
+            <Link
+              to="/docs/$uid"
+              params={{ uid: doc.id }}
+              className="gap-3 rounded-xl px-2 py-3 sm:px-3"
+            >
+              <Trash aria-hidden="true" className="size-4 shrink-0 text-slate-900" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    ));
+  }
 
   const filteredDocuments = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase()
-    if (!normalizedQuery) return docs
+    const normalizedQuery = query.trim().toLowerCase();
+    if (!normalizedQuery) return docs;
 
     return docs.filter((document) =>
-      [document.title, document.author]
-        .join(' ')
-        .toLowerCase()
-        .includes(normalizedQuery),
-    )
-  }, [query, docs])
+      [document.title, document.author].join(" ").toLowerCase().includes(normalizedQuery),
+    );
+  }, [query, docs]);
 
   function navigateTo(target: string, label: string) {
-    setActiveNavigation(label)
-    if (target === 'search') {
-      searchInput.current?.focus()
-      return
+    setActiveNavigation(label);
+    if (target === "search") {
+      searchInput.current?.focus();
+      return;
     }
-    document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Escape') setQuery('')
+    if (event.key === "Escape") setQuery("");
   }
 
   useEffect(() => {
     function handleShortcut(event: globalThis.KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault()
-        searchInput.current?.focus()
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchInput.current?.focus();
       }
     }
 
-    window.addEventListener('keydown', handleShortcut)
-    return () => window.removeEventListener('keydown', handleShortcut)
-  }, [])
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
+
+  const words = user?.username.split(" ") || [];
+  const initials = words.map((word: string) => word[0]);
 
   return (
     <main id="overview" className="min-h-screen bg-background pb-32 text-foreground">
       <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 py-5 sm:px-8 lg:px-10">
-        <a href="#overview" className="flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <BookOpenText aria-hidden="true" className="size-5" />
-          </span>
-          <span className="text-lg font-semibold tracking-tight">webdocs</span>
-          <span className="hidden h-6 w-px bg-border sm:block" />
-          <span className="hidden items-center gap-1.5 text-sm text-muted-foreground sm:flex">
-            Product team <ChevronDown aria-hidden="true" className="size-3.5" />
-          </span>
+        <a
+          href="#overview"
+          className="flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+        >
+          <span className="text-lg font-semibold tracking-tight">Webdocs</span>
         </a>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <Badge className="hidden rounded-full px-2.5 py-1 text-xs font-medium sm:inline-flex">Sample workspace</Badge>
-          <Button aria-label="Workspace profile" className="size-10 rounded-full border border-border bg-card p-0 text-xs font-semibold text-primary shadow-sm hover:bg-muted" variant="outline">
-            AM
+          <p className="text-balance font-semibold tracking-tight">
+            Good morning, {user?.username || "there"}.
+          </p>
+          <Button
+            aria-label="Workspace profile"
+            className="size-10 rounded-full border border-border bg-card p-0 text-xs font-semibold text-primary shadow-sm hover:bg-muted"
+            variant="outline"
+          >
+            {initials.toString().toUpperCase()}
           </Button>
         </div>
       </header>
 
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-5 pt-5 sm:px-8 sm:pt-8 lg:px-10">
-        <section aria-labelledby="welcome-heading" className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <section
+          aria-labelledby="welcome-heading"
+          className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between"
+        >
           <div className="max-w-2xl">
-            <p className="mb-3 text-sm font-medium text-primary">WORKSPACE OVERVIEW</p>
-            <h1 id="welcome-heading" className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">Good morning, Alex.</h1>
-            <p className="mt-3 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground">A little less searching. A little more knowing where things stand.</p>
+            <p className="mb-3 text-sm font-medium text-primary">Overview</p>
+            <p className="mt-3 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground">
+              A little less searching. A little more knowing where things stand.
+            </p>
           </div>
-          <p className="flex items-center gap-2 pb-1 text-sm text-muted-foreground">
-            <span className="size-2 rounded-full bg-primary" />
-            Your team&apos;s knowledge, all in one place
-          </p>
         </section>
 
-        <section aria-label="Search workspace" className="relative max-w-3xl" id="search">
-          <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 z-10 size-5 -translate-y-1/2 text-muted-foreground" />
+        <section aria-label="Search workspace" className="relative" id="search">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-4 top-1/2 z-10 size-5 -translate-y-1/2 text-muted-foreground"
+          />
           <Input
             ref={searchInput}
             aria-label="Search documents and collections"
@@ -140,7 +262,9 @@ function WebdocsDashboard() {
             placeholder="Search your workspace"
             value={query}
           />
-          <kbd className="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded-md border border-border bg-muted px-2 py-1 text-xs font-medium text-muted-foreground sm:inline-flex">⌘ K</kbd>
+          <kbd className="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded-md border border-border bg-muted px-2 py-1 text-xs font-medium text-muted-foreground sm:inline-flex">
+            ⌘ K
+          </kbd>
         </section>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-7">
@@ -148,7 +272,9 @@ function WebdocsDashboard() {
             <Card className="rounded-2xl shadow-sm">
               <CardHeader className="flex flex-row items-center justify-between gap-4">
                 <div className="flex flex-col gap-1">
-                  <CardTitle className="text-base font-semibold">Pick up where you left off</CardTitle>
+                  <CardTitle className="text-base font-semibold">
+                    Pick up where you left off
+                  </CardTitle>
                   <CardDescription>Your most recently opened document</CardDescription>
                 </div>
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -163,11 +289,20 @@ function WebdocsDashboard() {
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold">Getting started with Webdocs</p>
-                      <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">A quick guide to finding your way around the workspace.</p>
-                      <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Clock3 aria-hidden="true" className="size-3.5" /> Opened 18 minutes ago</p>
+                      <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+                        A quick guide to finding your way around the workspace.
+                      </p>
+                      <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Clock3 aria-hidden="true" className="size-3.5" /> Opened 18 minutes ago
+                      </p>
                     </div>
                   </div>
-                  <Button className="mt-4 shrink-0 rounded-xl sm:mt-0" onClick={() => navigateTo('recent-documents', 'Library')} size="sm" variant="outline">
+                  <Button
+                    className="mt-4 shrink-0 rounded-xl sm:mt-0"
+                    onClick={() => navigateTo("recent-documents", "Library")}
+                    size="sm"
+                    variant="outline"
+                  >
                     Continue reading <ArrowRight aria-hidden="true" data-icon="inline-end" />
                   </Button>
                 </div>
@@ -178,34 +313,13 @@ function WebdocsDashboard() {
               <CardHeader className="flex flex-row items-center justify-between gap-4">
                 <div>
                   <CardTitle className="text-base font-semibold">Recent documents</CardTitle>
-                  <CardDescription className="mt-1">The latest updates from across your workspace</CardDescription>
+                  <CardDescription className="mt-1">
+                    The latest updates from across your workspace
+                  </CardDescription>
                 </div>
                 <Badge className="rounded-full">{filteredDocuments.length} items</Badge>
               </CardHeader>
-              <CardContent className="flex flex-col gap-1">
-                {filteredDocuments.length > 0 ? filteredDocuments.map((document, index) => {
-                  return (
-                    <div key={document.title}>
-                      {index > 0 && <Separator className="my-1" />}
-                      <article className="flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-muted/60 sm:px-3 hover:cursor-pointer" onClick={() => navigate({to : `/docs/${document.id}`})}>
-                        
-                        <div className="min-w-0 flex-1">
-                          <h3 className="truncate text-sm font-semibold">{document.title}</h3>
-                          <p className="mt-1 truncate text-xs text-muted-foreground">Updated At: {document.updatedAt}</p>
-                        </div>
-
-                        <MoveRightIcon/>
-                      </article>
-                    </div>
-                  )
-                }) : (
-                  <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-                    <span className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground"><Search aria-hidden="true" className="size-5" /></span>
-                    <p className="text-sm font-medium">No matching documents</p>
-                    <p className="text-sm text-muted-foreground">Try a title, collection, or teammate name.</p>
-                  </div>
-                )}
-              </CardContent>
+              <CardContent className="flex flex-col gap-1">{renderDocs()}</CardContent>
             </Card>
           </div>
 
@@ -220,17 +334,30 @@ function WebdocsDashboard() {
               </CardHeader>
               <CardContent className="flex flex-col gap-1">
                 {collections.map((collection, index) => {
-                  const CollectionIcon = collection.icon
+                  const CollectionIcon = collection.icon;
                   return (
                     <div key={collection.name}>
                       {index > 0 && <Separator className="my-1" />}
-                      <button className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring" onClick={() => { setQuery(collection.name); searchInput.current?.focus() }} type="button">
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-primary"><CollectionIcon aria-hidden="true" className="size-4" /></span>
-                        <span className="min-w-0 flex-1 truncate text-sm font-medium">{collection.name}</span>
-                        <span className="shrink-0 text-xs text-muted-foreground">{collection.count}</span>
+                      <button
+                        className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+                        onClick={() => {
+                          setQuery(collection.name);
+                          searchInput.current?.focus();
+                        }}
+                        type="button"
+                      >
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-primary">
+                          <CollectionIcon aria-hidden="true" className="size-4" />
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                          {collection.name}
+                        </span>
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          {collection.count}
+                        </span>
                       </button>
                     </div>
-                  )
+                  );
                 })}
               </CardContent>
             </Card>
@@ -246,10 +373,19 @@ function WebdocsDashboard() {
               <CardContent className="flex flex-col gap-4">
                 {activity.map((item) => (
                   <div className="flex items-start gap-3" key={item.name + item.action}>
-                    <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary">{item.initials}</span>
+                    <span
+                      aria-hidden="true"
+                      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary"
+                    >
+                      {item.initials}
+                    </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm leading-relaxed"><span className="font-medium">{item.name}</span> {item.action}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">{item.time === 'Yesterday' ? item.time : `${item.time} ago`}</p>
+                      <p className="text-sm leading-relaxed">
+                        <span className="font-medium">{item.name}</span> {item.action}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {item.time === "Yesterday" ? item.time : `${item.time} ago`}
+                      </p>
                     </div>
                   </div>
                 ))}
@@ -269,14 +405,17 @@ function WebdocsDashboard() {
         </footer>
       </div>
 
-      <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-fit max-w-[calc(100vw-2rem)] items-center gap-1 rounded-full border border-border/80 bg-card/95 p-1.5 shadow-lg shadow-primary/10 backdrop-blur-xl sm:bottom-6 sm:gap-1.5 sm:p-2">
+      <nav
+        aria-label="Main navigation"
+        className="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-fit max-w-[calc(100vw-2rem)] items-center gap-1 rounded-full border border-border/80 bg-card/95 p-1.5 shadow-lg shadow-primary/10 backdrop-blur-xl sm:bottom-6 sm:gap-1.5 sm:p-2"
+      >
         {navigation.map((item) => {
-          const NavigationIcon = item.icon
-          const isActive = activeNavigation === item.label
+          const NavigationIcon = item.icon;
+          const isActive = activeNavigation === item.label;
           return (
             <button
-              aria-current={isActive ? 'page' : undefined}
-              className={`flex min-w-0 items-center justify-center gap-2 rounded-full px-3 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-4 sm:text-sm ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+              aria-current={isActive ? "page" : undefined}
+              className={`flex min-w-0 items-center justify-center gap-2 rounded-full px-3 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-4 sm:text-sm ${isActive ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
               key={item.label}
               onClick={() => navigateTo(item.target, item.label)}
               type="button"
@@ -284,9 +423,9 @@ function WebdocsDashboard() {
               <NavigationIcon aria-hidden="true" className="size-4 shrink-0" />
               <span>{item.label}</span>
             </button>
-          )
+          );
         })}
       </nav>
     </main>
-  )
+  );
 }

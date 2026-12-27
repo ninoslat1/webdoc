@@ -6,8 +6,6 @@ import { getUser } from "#/server/auth";
 import { guides, steps } from "#/server/schema";
 import { saveImage } from "#/server/image";
 
-
-
 async function currentDraft(ownerId: string) {
   const [draft] = await db
     .select()

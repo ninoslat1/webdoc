@@ -1,10 +1,9 @@
 import { BlurEditor } from "#/components/BlurEditor";
 import { EditableText, type EditableTextHandle } from "#/components/EditableText";
-import { Button } from "#/components/ui/button";
-import { saveImage } from "#/lib/api";
+import { saveImage } from "#/lib/api/image";
 import type { Step } from "#/types/step";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { FileText, ImageIcon, MousePointer2, PaintbrushIcon, Pencil, Trash2 } from "lucide-react";
+import { FileText, ImageIcon, MousePointer2, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 export const Route = createFileRoute("/docs/$uid")({
@@ -176,17 +175,6 @@ function RouteComponent() {
                             />
                           )}
                         </BlurEditor>
-
-                        {/* {editingId !== step.id && (
-                          <div className="flex h-9 items-center justify-between border-b p-5 text-xs text-muted-foreground cursor-pointer" onClick={() => setEditingId(step.id)}>
-                            <div className="flex items-center gap-2">
-                              <PaintbrushIcon className="size-3.5" />
-                              Blur
-                            </div>
-                          </div>
-                        )} */}
-
-                        
                       </div>
                     </div>
                   )}
