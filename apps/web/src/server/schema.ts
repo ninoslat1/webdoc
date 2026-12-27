@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, real, index } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, real, index, primaryKey } from "drizzle-orm/sqlite-core";
 
 const now = () => new Date();
 const uuid = () => crypto.randomUUID();
@@ -35,6 +35,24 @@ export const guides = sqliteTable("guides", {
   publishedAt: integer("published_at", { mode: "timestamp_ms" }),
   thumbnailPath: text("thumbnail_path"),
 });
+
+export const topics = sqliteTable("topics", {
+  id: text("id").primaryKey().$defaultFn(uuid),
+  name: text("name").notNull().unique(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(now),
+});
+
+export const guideTopics = sqliteTable(
+  "guide_topics",
+  {
+    guideId: text("guide_id").notNull().references(() => guides.id, { onDelete: "cascade" }),
+    topicId: text("topic_id").notNull().references(() => topics.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.guideId, t.topicId] }), // same pair cannot twice
+    index("guide_topics_topic").on(t.topicId),       // fast "docs in topic"
+  ],
+);
 
 export const steps = sqliteTable(
   "steps",
