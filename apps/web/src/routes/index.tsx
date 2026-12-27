@@ -34,14 +34,34 @@ import {
   MoveRightIcon,
   AlertCircle,
   Trash,
+  PlusIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Separator } from "#/components/ui/separator";
 import type { LatestDoc } from "#/types/docs";
 import { Badge } from "#/components/ui/badge";
-import { useQuery } from "@tanstack/react-query";
-import { fetchLatestDocs } from "#/lib/api/docs";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { deleteDoc, fetchLatestDocs } from "#/lib/api/docs";
 import { useUser } from "#/lib/api/auth";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "#/components/ui/alert-dialog";
+import { env } from "#/env";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "#/components/ui/dialog";
 
 export const Route = createFileRoute("/")({ component: WebdocsDashboard });
 
@@ -76,6 +96,8 @@ function WebdocsDashboard() {
   const [activeNavigation, setActiveNavigation] = useState("Home");
   const searchInput = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [toDelete, setToDelete] = useState<LatestDoc | null>(null);
 
   const { data, error, isPending, refetch, isRefetching } = useQuery({
     queryKey: ["docs", "latest", 8],
@@ -85,16 +107,27 @@ function WebdocsDashboard() {
   });
   const docs = data ?? EMPTY;
 
-  const { data: user, error: userError } = useQuery({
+  const { data: user } = useQuery({
     queryKey: ["user"],
     queryFn: () => useUser(),
     refetchOnWindowFocus: false,
     retry: false,
   });
 
+  const remove = useMutation({
+    mutationFn: deleteDoc,
+    onSuccess: () => {
+      setToDelete(null);
+      queryClient.invalidateQueries({ queryKey: ["docs"] });
+    },
+  });
+
   useEffect(() => {
     if (error?.message === "unauthorized") navigate({ to: "/login" });
   }, [error, navigate]);
+
+  const canDelete = (doc: LatestDoc) =>
+    doc.author === user?.username || user?.username === import.meta.env.VITE_ADMIN_USERNAME;
 
   function renderDocs() {
     if (isPending || error?.message === "unauthorized") {
@@ -107,7 +140,6 @@ function WebdocsDashboard() {
       );
     }
 
-    // 2. error
     if (error) {
       return (
         <div role="alert" className="flex flex-col items-center gap-3 px-4 py-10 text-center">
@@ -122,7 +154,6 @@ function WebdocsDashboard() {
       );
     }
 
-    // 3. empty. Two kinds
     if (filteredDocuments.length === 0) {
       const searching = query.trim().length > 0;
       return (
@@ -142,7 +173,6 @@ function WebdocsDashboard() {
       );
     }
 
-    // 4. list
     return filteredDocuments.map((doc, index) => (
       <div key={doc.id}>
         {index > 0 && <Separator className="my-1" />}
@@ -157,17 +187,21 @@ function WebdocsDashboard() {
             <Link
               to="/docs/$uid"
               params={{ uid: doc.id }}
-              className="gap-3 rounded-xl px-2 py-3 sm:px-3"
+              className="gap-3 rounded-xl px-2 py-3 sm:px-3 cursor-pointer"
             >
               <MoveRightIcon aria-hidden="true" className="size-4 shrink-0 text-slate-900" />
             </Link>
-            <Link
-              to="/docs/$uid"
-              params={{ uid: doc.id }}
-              className="gap-3 rounded-xl px-2 py-3 sm:px-3"
-            >
-              <Trash aria-hidden="true" className="size-4 shrink-0 text-slate-900" />
-            </Link>
+            {canDelete(doc) && (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Delete ${doc.title}`}
+                onClick={() => setToDelete(doc)}
+                className="text-destructive hover:text-destructive hover:bg-destructive/10 focus-visible:outline-destructive/50 cursor-pointer"
+              >
+                <Trash2 aria-hidden="true" className="size-4" />
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -248,67 +282,47 @@ function WebdocsDashboard() {
           </div>
         </section>
 
-        <section aria-label="Search workspace" className="relative" id="search">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-4 top-1/2 z-10 size-5 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            ref={searchInput}
-            aria-label="Search documents and collections"
-            className="h-14 rounded-2xl border-border bg-card pl-12 pr-4 sm:pr-28 text-base shadow-sm placeholder:text-muted-foreground/80 focus-visible:ring-ring/30"
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={handleSearchKeyDown}
-            placeholder="Search your workspace"
-            value={query}
-          />
-          <kbd className="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded-md border border-border bg-muted px-2 py-1 text-xs font-medium text-muted-foreground sm:inline-flex">
-            ⌘ K
-          </kbd>
+        <section aria-label="Search workspace" id="search" className="flex items-center gap-3">
+          <div className="relative flex-1">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-4 top-1/2 z-10 size-5 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              ref={searchInput}
+              aria-label="Search documents and collections"
+              className="h-14 rounded-2xl border-border bg-card pl-12 pr-4 sm:pr-28 text-base shadow-sm"
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={handleSearchKeyDown}
+              placeholder="Search your workspace"
+              value={query}
+            />
+            <kbd className="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded-md border border-border bg-muted px-2 py-1 text-xs font-medium text-muted-foreground sm:inline-flex">
+              ⌘ K
+            </kbd>
+          </div>
+
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button className="h-14 shrink-0 rounded-2xl px-5 cursor-pointer">
+                <PlusIcon />
+                Add Docs
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Are you absolutely sure?</DialogTitle>
+                <DialogDescription>
+                  This action cannot be undone. This will permanently delete your account and remove
+                  your data from our servers.
+                </DialogDescription>
+              </DialogHeader>
+            </DialogContent>
+          </Dialog>
         </section>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-7">
           <div className="flex min-w-0 flex-col gap-6">
-            <Card className="rounded-2xl shadow-sm">
-              <CardHeader className="flex flex-row items-center justify-between gap-4">
-                <div className="flex flex-col gap-1">
-                  <CardTitle className="text-base font-semibold">
-                    Pick up where you left off
-                  </CardTitle>
-                  <CardDescription>Your most recently opened document</CardDescription>
-                </div>
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <BookOpenText aria-hidden="true" className="size-5" />
-                </span>
-              </CardHeader>
-              <CardContent>
-                <div className="rounded-xl bg-muted/70 p-4 sm:flex sm:items-center sm:justify-between sm:gap-4 sm:p-5">
-                  <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-card text-primary shadow-sm">
-                      <FileText aria-hidden="true" className="size-5" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">Getting started with Webdocs</p>
-                      <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-                        A quick guide to finding your way around the workspace.
-                      </p>
-                      <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Clock3 aria-hidden="true" className="size-3.5" /> Opened 18 minutes ago
-                      </p>
-                    </div>
-                  </div>
-                  <Button
-                    className="mt-4 shrink-0 rounded-xl sm:mt-0"
-                    onClick={() => navigateTo("recent-documents", "Library")}
-                    size="sm"
-                    variant="outline"
-                  >
-                    Continue reading <ArrowRight aria-hidden="true" data-icon="inline-end" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-
             <Card className="rounded-2xl shadow-sm" id="recent-documents">
               <CardHeader className="flex flex-row items-center justify-between gap-4">
                 <div>
@@ -426,6 +440,36 @@ function WebdocsDashboard() {
           );
         })}
       </nav>
+
+      <AlertDialog open={!!toDelete} onOpenChange={(open) => !open && setToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete “{toDelete?.title}”?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The doc and all its screenshots will be removed. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {remove.isError && (
+            <p role="alert" className="text-sm text-destructive">
+              Delete failed. Try again.
+            </p>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={remove.isPending}
+              variant="destructive"
+              className="cursor-pointer"
+              onClick={(e) => {
+                e.preventDefault();
+                if (toDelete) remove.mutate(toDelete.id);
+              }}
+            >
+              {remove.isPending ? "Deleting…" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </main>
   );
 }

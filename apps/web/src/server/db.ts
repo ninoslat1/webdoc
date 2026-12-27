@@ -15,7 +15,6 @@ sqlite.run("PRAGMA foreign_keys = ON");
 export const db = drizzle(sqlite, { schema });
 migrate(db, { migrationsFolder: resolve("./drizzle") });
 
-// first admin, only when there are no users
 if ((await db.select().from(schema.users).limit(1)).length === 0) {
   const { ADMIN_USERNAME, ADMIN_PASSWORD } = process.env;
   if (!ADMIN_USERNAME || !ADMIN_PASSWORD) throw new Error("Set ADMIN_USERNAME and ADMIN_PASSWORD");
