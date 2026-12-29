@@ -178,7 +178,12 @@ function WebdocsDashboard() {
         {index > 0 && <Separator className="my-1" />}
         <div className="min-w-0 flex-1 flex items-center justify-between gap-3">
           <div>
-            <h3 className="truncate text-sm font-semibold text-slate-900">{doc.title}</h3>
+            <div className="flex items-center gap-5">
+              <h3 className="truncate text-sm font-semibold text-slate-900">{doc.title}</h3>
+              {doc.topics.map((t) => (
+                <Badge key={t.id} variant="secondary" className="rounded-full">{t.name}</Badge>
+              ))}
+            </div>
             <p className="mt-1 truncate text-xs text-muted-foreground">
               {doc.author} · Updated {new Date(doc.updatedAt).toLocaleString()}
             </p>
@@ -187,9 +192,9 @@ function WebdocsDashboard() {
             <Link
               to="/docs/$uid"
               params={{ uid: doc.id }}
-              className="gap-3 rounded-xl px-2 py-3 sm:px-3 cursor-pointer"
+              className="gap-3 rounded-xl px-2 py-3 sm:px-3 cursor-pointer text-green-600 hover:text-green-600 hover:bg-green-300/10 focus-visible:bg-green-300/50"
             >
-              <MoveRightIcon aria-hidden="true" className="size-4 shrink-0 text-slate-900" />
+              <MoveRightIcon aria-hidden="true" className="size-4 shrink-0" />
             </Link>
             {canDelete(doc) && (
               <Button
@@ -304,9 +309,11 @@ function WebdocsDashboard() {
 
           <Dialog>
             <DialogTrigger asChild>
-              <Button className="h-14 shrink-0 rounded-2xl px-5 cursor-pointer">
-                <PlusIcon />
-                Add Docs
+              <Button asChild className="h-14 shrink-0 rounded-2xl px-5">
+                <Link to="/draft">
+                  <PlusIcon />
+                  Add Docs
+                </Link>
               </Button>
             </DialogTrigger>
             <DialogContent>
