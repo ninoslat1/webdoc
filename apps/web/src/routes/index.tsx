@@ -181,7 +181,9 @@ function WebdocsDashboard() {
             <div className="flex items-center gap-5">
               <h3 className="truncate text-sm font-semibold text-slate-900">{doc.title}</h3>
               {doc.topics.map((t) => (
-                <Badge key={t.id} variant="secondary" className="rounded-full">{t.name}</Badge>
+                <Badge key={t.id} variant="secondary" className="rounded-full">
+                  {t.name}
+                </Badge>
               ))}
             </div>
             <p className="mt-1 truncate text-xs text-muted-foreground">

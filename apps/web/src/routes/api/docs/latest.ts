@@ -1,16 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { desc, eq, inArray, or, and } from "drizzle-orm";
 import { db } from "#/server/db";
-import { getUser } from "#/server/auth";
 import { guides, guideTopics, topics, users } from "#/server/schema";
+import { authMiddleware } from "#/server/middleware";
 
 export const Route = createFileRoute("/api/docs/latest")({
   server: {
+    middleware: [authMiddleware],
     handlers: {
-      GET: async ({ request }) => {
-        const me = await getUser(request);
-        if (!me) return new Response("Unauthorized", { status: 401 });
-
+      GET: async ({ request, context }) => {
         const params = new URL(request.url).searchParams;
         const asked = Number(params.get("limit"));
         const limit = Math.min(Math.max(asked || 10, 1), 50);
@@ -31,7 +29,7 @@ export const Route = createFileRoute("/api/docs/latest")({
           .innerJoin(users, eq(users.id, guides.ownerId))
           .where(
             and(
-              or(eq(guides.ownerId, me.id), eq(guides.status, "published")),
+              or(eq(guides.ownerId, context.user.id), eq(guides.status, "published")),
               topicIds.length
                 ? inArray(
                     guides.id,
@@ -53,7 +51,12 @@ export const Route = createFileRoute("/api/docs/latest")({
             .select({ guideId: guideTopics.guideId, id: topics.id, name: topics.name })
             .from(guideTopics)
             .innerJoin(topics, eq(topics.id, guideTopics.topicId))
-            .where(inArray(guideTopics.guideId, rows.map((r) => r.id)));
+            .where(
+              inArray(
+                guideTopics.guideId,
+                rows.map((r) => r.id),
+              ),
+            );
           for (const { guideId, ...topic } of links) {
             byDoc.set(guideId, [...(byDoc.get(guideId) ?? []), topic]);
           }

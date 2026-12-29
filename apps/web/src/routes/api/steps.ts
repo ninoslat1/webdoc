@@ -5,6 +5,7 @@ import { db, DATA_DIR } from "#/server/db";
 import { getUser } from "#/server/auth";
 import { guides, steps } from "#/server/schema";
 import { saveImage } from "#/server/image";
+import { authMiddleware } from "#/server/middleware";
 
 async function currentDraft(ownerId: string) {
   const [draft] = await db
@@ -30,11 +31,10 @@ async function ownStep(id: string, ownerId: string) {
 
 export const Route = createFileRoute("/api/steps")({
   server: {
+    middleware: [authMiddleware],
     handlers: {
-      GET: async ({ request }) => {
-        const me = await getUser(request);
-        if (!me) return new Response("Unauthorized", { status: 401 });
-        const draft = await currentDraft(me.id);
+      GET: async ({ context }) => {
+        const draft = await currentDraft(context.user.id);
         const rows = await db
           .select()
           .from(steps)
@@ -48,8 +48,8 @@ export const Route = createFileRoute("/api/steps")({
         );
       },
 
-      POST: async ({ request }) => {
-        const me = await getUser(request);
+      POST: async ({ request, context }) => {
+        const me = context.user;
         if (!me) return new Response("Unauthorized", { status: 401 });
         const { text, url, x, y, image } = await request.json();
         if (typeof text !== "string" || typeof url !== "string") {

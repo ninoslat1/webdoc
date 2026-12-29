@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { db } from "#/server/db";
 import { sessions, users } from "#/server/schema";
 import { eq } from "drizzle-orm";
-import { getUser, hashToken, newToken, sessionCookie } from "#/server/auth";
+import { hashToken, newToken, sessionCookie } from "#/server/auth";
 
 const MONTH = 4 * 7 * 24 * 60 * 60;
 

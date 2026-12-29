@@ -1,16 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { db } from "#/server/db";
 import { users } from "#/server/schema";
-import { getUser } from "#/server/auth";
+import { adminMiddleware } from "#/server/middleware";
 
 export const Route = createFileRoute("/api/user/register")({
   server: {
+    middleware: [adminMiddleware],
     handlers: {
       POST: async ({ request }) => {
-        const me = await getUser(request);
-        if (!me) return new Response("Unauthorized", { status: 401 });
-        if (me.role !== "admin") return new Response("Forbidden", { status: 403 });
-
         const { username, password, role } = await request.json();
         if (typeof username !== "string" || !/^[a-z0-9_.-]{3,32}$/i.test(username)) {
           return Response.json(

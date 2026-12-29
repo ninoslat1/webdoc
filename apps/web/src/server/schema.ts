@@ -45,12 +45,16 @@ export const topics = sqliteTable("topics", {
 export const guideTopics = sqliteTable(
   "guide_topics",
   {
-    guideId: text("guide_id").notNull().references(() => guides.id, { onDelete: "cascade" }),
-    topicId: text("topic_id").notNull().references(() => topics.id, { onDelete: "cascade" }),
+    guideId: text("guide_id")
+      .notNull()
+      .references(() => guides.id, { onDelete: "cascade" }),
+    topicId: text("topic_id")
+      .notNull()
+      .references(() => topics.id, { onDelete: "cascade" }),
   },
   (t) => [
     primaryKey({ columns: [t.guideId, t.topicId] }), // same pair cannot twice
-    index("guide_topics_topic").on(t.topicId),       // fast "docs in topic"
+    index("guide_topics_topic").on(t.topicId), // fast "docs in topic"
   ],
 );
 

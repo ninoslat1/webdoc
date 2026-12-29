@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { eq, and, asc } from "drizzle-orm";
 import { DATA_DIR, db } from "#/server/db";
-import { getUser } from "#/server/auth";
 import { guides, steps } from "#/server/schema";
 import { unlink } from "fs/promises";
+import { authMiddleware } from "#/server/middleware";
 
 async function ownDoc(id: string, ownerId: string) {
   const [doc] = await db
@@ -16,11 +16,10 @@ async function ownDoc(id: string, ownerId: string) {
 
 export const Route = createFileRoute("/api/docs/$id")({
   server: {
+    middleware: [authMiddleware],
     handlers: {
-      GET: async ({ request, params }) => {
-        const me = await getUser(request);
-        if (!me) return new Response("Unauthorized", { status: 401 });
-        const doc = await ownDoc(params.id, me.id);
+      GET: async ({ params, context }) => {
+        const doc = await ownDoc(params.id, context.user.id);
         if (!doc) return new Response("Not found", { status: 404 });
 
         const rows = await db
@@ -37,10 +36,9 @@ export const Route = createFileRoute("/api/docs/$id")({
         });
       },
 
-      PATCH: async ({ request, params }) => {
-        const me = await getUser(request);
-        if (!me) return new Response("Unauthorized", { status: 401 });
-        if (!(await ownDoc(params.id, me.id))) return new Response("Not found", { status: 404 });
+      PATCH: async ({ request, params, context }) => {
+        if (!(await ownDoc(params.id, context.user.id)))
+          return new Response("Not found", { status: 404 });
 
         const { title, status } = await request.json();
         const changes: Partial<typeof guides.$inferInsert> = { updatedAt: new Date() };
@@ -56,13 +54,10 @@ export const Route = createFileRoute("/api/docs/$id")({
         await db.update(guides).set(changes).where(eq(guides.id, params.id));
         return Response.json({ ok: true });
       },
-      DELETE: async ({ request, params }) => {
-        const me = await getUser(request);
-        if (!me) return new Response("Unauthorized", { status: 401 });
-        const doc = await ownDoc(params.id, me.id);
+      DELETE: async ({ params, context }) => {
+        const doc = await ownDoc(params.id, context.user.id);
         if (!doc) return new Response("Not found", { status: 404 });
 
-        // 1. collect file names BEFORE rows go away
         const rows = await db
           .select({ path: steps.imagePath })
           .from(steps)
@@ -70,10 +65,8 @@ export const Route = createFileRoute("/api/docs/$id")({
         const files = rows.flatMap((r) => (r.path ? [r.path] : []));
         if (doc.thumbnailPath) files.push(doc.thumbnailPath);
 
-        // 2. delete doc. Steps go too (ON DELETE CASCADE)
         await db.delete(guides).where(eq(guides.id, params.id));
 
-        // 3. delete files. Fail quiet, sweep catch leftovers
         await Promise.all(files.map((f) => unlink(`${DATA_DIR}/images/${f}`).catch(() => {})));
         return Response.json({ ok: true });
       },
